@@ -11,7 +11,7 @@ import glob, os, re, sys
 BUILD = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BUILD)
 sys.path.insert(0, BUILD)
-from strip import strip_answers, ALL_MARKERS, WHATS_WRONG_RE
+from strip import strip_answers, ALL_MARKERS
 
 STRICT = "--strict" in sys.argv
 problems, warnings = [], []
@@ -35,7 +35,10 @@ LEVEL_OK_RE = re.compile(r"(^> .*\*\*Lab \d+|^#{1,3} .*\(\d+ points?\)|^#{1,3} S
 Q_RE = re.compile(r"^\*\*Q (\d+)\.(\d+) — .+[?.]\*\*")
 TRACE_RE = re.compile(r"^### Trace (\d+): (What happens when .+)$")
 FIG_DEF_RE = re.compile(r"^\*Figure (\d+)\.(\d+) — ")
-LAB_CALLOUT_RE = re.compile(r"^> \*\*Lab (\d+) — (.+?)\.\*\* `(labs/[^`]+)/?`")
+LAB_CALLOUT_RE = re.compile(
+    r"^> \*\*Lab (\d+) — (.+?)\.\*\* \[`(labs/[\w-]+)/`\]"
+    r"\(https://github\.com/sanketsudake/agentic-engineering/tree/main/\3\)"
+)
 EXAM_Q_RE = re.compile(r"^\*\*E(\d)\.([A-Z])(\d+) \((\d+) pts\) — .+\*\*")
 EXAM_SECTION_RE = re.compile(r"^## Section ([A-Z]) — .+ \((\d+) points\)")
 CHECKS_LINE_RE = re.compile(r"Scored by pytest: (\d+) checks × (\d+) points")
@@ -190,9 +193,16 @@ def check_strip(all_texts):
         have_q = [l for l in stripped.split("\n") if Q_RE.match(l) or EXAM_Q_RE.match(l)]
         if want_q != have_q:
             problems.append(f"{fn}: candidate strip lost question prompts ({len(want_q)} -> {len(have_q)})")
-        for l in stripped.split("\n"):
-            if WHATS_WRONG_RE.match(l):
-                break
+        for line in text.splitlines():
+            if LAB_CALLOUT_RE.match(line) and line not in stripped:
+                problems.append(f"{fn}: candidate strip lost a lab callout")
+        for capstone in re.finditer(r"^### Capstone: .*?(?=^#{1,3} |\Z)", text, re.M | re.S):
+            section = capstone.group()
+            prompt, marker, _ = section.partition("**Model ")
+            if not marker or "**Prompt.**" not in prompt:
+                problems.append(f"{fn}: capstone needs a prompt and a model response")
+            elif prompt.rstrip() not in stripped or strip_answers(section).strip() != prompt.strip():
+                problems.append(f"{fn}: candidate capstone must contain only its heading and complete prompt")
 
 
 def check_exams():
