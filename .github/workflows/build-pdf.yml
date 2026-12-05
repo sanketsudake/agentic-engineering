@@ -43,7 +43,7 @@ jobs:
       - name: Install build deps
         run: |
           pip install -r requirements.txt
-          npm install -g @mermaid-js/mermaid-cli
+          npm install -g @mermaid-js/mermaid-cli@12.2.0
 
       - name: Check diagrams (size gate)
         run: python3 build/check_diagrams.py chapters/*.md

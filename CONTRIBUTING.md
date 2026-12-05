@@ -51,7 +51,7 @@ Prereqs:
 
 ```bash
 pip install -r requirements.txt
-npm install -g @mermaid-js/mermaid-cli
+npm install -g @mermaid-js/mermaid-cli@12.2.0
 ```
 
 WeasyPrint needs system libraries on Linux (`libpango-1.0-0 libpangoft2-1.0-0`)
