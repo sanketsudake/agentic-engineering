@@ -25,7 +25,8 @@ cap at 5 pts if only one design's failure mode appears.
 - 3 pts: states what the gate's green must claim — "this change does not hurt our users on our tasks" (the suite encodes the org's definition of good; Chapter 10). That claim is only measurable on the org's own task distribution; a benchmark's green claims something about someone else's.
 - 3 pts: the decoupling mechanism — the benchmark samples different task shapes, tools, and graders, so a change can move the benchmark score and production quality independently. Both gate errors follow: a regression ships because the benchmark never exercises the failing shape, and a good change is blocked by benchmark noise it never caused.
 - 2 pts: contamination and Goodhart — public benchmarks leak into training data, and once a score gates releases, teams optimize the score; the number stops measuring what it measured.
-- 2 pts: what the benchmark is still for — comparing base models at selection time, a coarse external sanity check, trend awareness across model generations; never a merge gate. Strong answers add the harvest loop: production failures become suite tasks (twenty real failures beat a thousand synthetic ones).
+- 1 pt for a specific benchmark use, such as selecting two models to test.
+- 1 pt for a local check on the same decision, with representative tasks, tools, and a stated success condition.
 
 **E3.A3 (10 pts)**
 
