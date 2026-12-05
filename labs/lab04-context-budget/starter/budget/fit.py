@@ -54,6 +54,8 @@ def fit_context(messages: list[dict], budget: int) -> list[dict]:
        dropped]"}`, where N is the total count of individual messages
        removed (not turns). This marker's own cost counts against
        `budget` too. If nothing is dropped, no marker is inserted.
+       On a later reduction, carry forward the count in the existing marker.
+       Count only newly removed conversation messages. Return one marker.
     6. Keep the most recent turns intact (uncut) — turns are dropped
        oldest-first, so whatever survives is the tail of the session.
     7. If system + task + marker alone cannot fit in `budget`, raise
