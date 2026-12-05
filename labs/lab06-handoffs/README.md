@@ -52,6 +52,10 @@ prompt.
 See Trace 25 and Chapter 9 for the mechanism this lab is scripting turn by
 turn.
 
+Inspect the request immediately after the handoff.
+Which agent's instructions does it carry?
+Use that request as evidence of the transfer.
+
 ## Why chat.completions, not the Responses API
 
 The OpenAI Agents SDK defaults to OpenAI's Responses API

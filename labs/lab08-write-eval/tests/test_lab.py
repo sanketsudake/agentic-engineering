@@ -1,9 +1,11 @@
-"""Lab 8 checker: 7 tests define "done".
+"""Lab 8 checker: 9 tests define "done".
 
 They run against starter/ by default (your task list) and against solution/
 with LAB_TARGET=solution (the reference passing). `agents_under_test/` and
 `tasks.py` are provided and identical either way.
 """
+import pytest
+
 from worksheet_common import ModelResponse, ScriptedModel
 
 # The 6 tasks (of 10) whose script plants a tool error — see tasks.py.
@@ -12,6 +14,18 @@ ERROR_TASK_IDS = {
     "weather-err-1", "weather-err-2",
     "docs-err-1", "docs-err-2",
 }
+
+
+def test_score_trials_reports_first_any_and_all(runner):
+    outcomes = [[True, True, True], [False, True, False],
+                [True, False, True], [False, False, False]]
+    assert runner.score_trials(outcomes) == {"first": 0.5, "any": 0.75, "all": 0.25}
+
+
+def test_score_trials_requires_equal_nonempty_rows(runner):
+    for outcomes in ([], [[]], [[True], [True, False]]):
+        with pytest.raises(ValueError):
+            runner.score_trials(outcomes)
 
 
 def _transcript(final_text, tool_calls_and_results=()):
