@@ -1,6 +1,7 @@
 # Research notes — version-sensitive facts
 
-Baseline: **August 2026**.
+Revision date: **5 December 2026**.
+Dates on individual entries distinguish checked facts from historical notes.
 Every version-sensitive claim in the book (model names, API features, SDK behavior,
 MCP spec details, prices) MUST match an entry here,
 and every entry carries a source and a verified date.
@@ -22,12 +23,9 @@ Writing rules:
 
 ## Model families & capabilities
 
-Source for this section: Anthropic model catalog + API reference (via the claude-api skill bundle, cache dated 2026-06-24); verified 2026-08-12.
+For the December examples, Fable 5.2, Opus 5.5, Sonnet 5.5, and Haiku 5.5 each support a 1M-token context window and a 128K output limit.
+Verified 2026-12-05. [Model comparison](https://platform.claude.com/docs/en/about-claude/models/overview)
 
-- **Current Anthropic families:** Claude 5 (Fable 5, Opus 5, Sonnet 5), Claude 4.x (Opus 4.6–4.8, Sonnet 4.6, Haiku 4.5).
-  Prose rule: prefer "current frontier models"; name a model only when correctness demands it.
-- **Context windows:** 1M tokens on current Opus/Sonnet/Fable tiers; 200K on Haiku 4.5.
-  Max output: 128K (64K Haiku); the SDKs require streaming for large `max_tokens` to avoid HTTP timeouts.
 - **Thinking:** adaptive thinking (`thinking: {type: "adaptive"}`) is the current mechanism;
   fixed `budget_tokens` is removed on current models.
   Depth is controlled by `output_config.effort` (`low`…`max`).
@@ -49,7 +47,8 @@ Source: Anthropic API reference (via the claude-api skill bundle, cache dated 20
 - **Prompt caching** (GA): PREFIX match — any byte change invalidates everything after it.
   Render order `tools` → `system` → `messages`.
   `cache_control: {type: "ephemeral"}`, max 4 breakpoints, default TTL 5 min (`ttl: "1h"` option).
-  Economics: reads ~0.1× input price; writes 1.25× (5m) / 2× (1h); minimum cacheable prefix is model-dependent (512–4096 tokens) — below it, caching silently does nothing.
+  Cache-read prices and minimum cacheable lengths depend on the model.
+  Use the December pricing snapshot below. [Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
   Verification: `usage.cache_read_input_tokens` (zero across repeats ⇒ a silent invalidator).
 - **Batch API** (GA): `POST /v1/messages/batches`, 50% price discount, results within 24h, keyed by `custom_id` (arrival order not guaranteed).
 - **Token counting** (GA): `POST /v1/messages/count_tokens`; counts are model-specific (tokenizers differ across generations).
@@ -86,10 +85,10 @@ Claude Code is the book's worked example; these facts back Chapter 7-8 traces.
 - **Hooks (Trace 19 backing):** shell/HTTP/MCP handlers bound to lifecycle events in settings under `hooks.<EventName>` with matchers.
   Core events to teach: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`, `SubagentStop`, `PreCompact`, `SessionEnd` (the full list is ~30 events; teach the shape, not the enumeration).
   Blocking semantics: exit 0 = success (stdout → context only for prompt/session events); exit 2 = BLOCKING (stops the action, wins over everything);
-  JSON output can set `permissionDecision: allow|deny|escalate` (PreToolUse) and `continue: false`.
+  JSON output can set `hookSpecificOutput.permissionDecision` (`allow`, `deny`, `ask`, or `defer`, subject to mode) (PreToolUse) and `continue: false`.
 - **Permission model (Trace 18 backing):** rules `Tool` or `Tool(specifier)` in `permissions.allow/deny/ask`;
   evaluated **deny → ask → allow**, first match wins, specificity irrelevant.
-  Modes: `default` (reads only), `acceptEdits`, `plan`, `auto` (classifier-gated), `dontAsk`, `bypassPermissions`.
+  Modes: `default` (interactive prompts for most edits, shell commands, and network requests), `acceptEdits`, `plan`, `auto` (classifier-gated), `dontAsk`, `bypassPermissions`.
   Interaction: PreToolUse hooks run BEFORE rule evaluation; a hook exit-2 blocks even an allow rule; a hook "allow" cannot override a deny/ask rule.
 - **Skills (Trace 20 backing):** `<dir>/skills/<name>/SKILL.md` with YAML frontmatter (`name`, `description`, `when_to_use`, `allowed-tools`, `context: fork`, `disable-model-invocation`, …).
   Progressive disclosure: description always in context; body loads on invocation and persists for the session; sidecar files load on demand.
@@ -115,27 +114,41 @@ Claude Code is the book's worked example; these facts back Chapter 7-8 traces.
   persistence is a graph feature, not a chat feature.
   Source: langchain-ai/langgraph docs (libs/checkpoint README, graph examples); verified 2026-08-12.
 - **Lab-pinned framework versions** (authoritative pins live in each lab's `uv.lock`):
-  lab07 pins langgraph 1.2.11, langgraph-checkpoint-sqlite 3.1.1, langchain-core 1.5.4 (verified 2026-08-12);
-  lab06 pins openai-agents 0.20.0 (openai 2.54.0) — sharp edge: the SDK defaults to the Responses API; point it at chat completions via `set_default_openai_api("chat_completions")` when mocking by base_url (verified 2026-08-12).
+  Lab 7 uses langgraph 1.2.11, langgraph-checkpoint-sqlite 3.1.1, and langchain-core 1.6.1.
+  Lab 6 uses openai-agents 0.22.0 and openai 3.6.0.
+  Lab 1 uses anthropic 1.2.0 and openai 3.6.0.
+  These are the local lockfile versions, checked 2026-12-05.
   Sharp edge: `SqliteSaver.from_conn_string` is a context manager; construct `SqliteSaver(sqlite3.connect(...))` directly when the checkpointer must outlive a block.
 
 ## Pricing snapshot
 
-Feeds ONLY the dated Appendix A table; nothing else in the book states a price.
-Source: Anthropic pricing (via the claude-api skill bundle, cache dated 2026-06-24); verified 2026-08-12. Re-verify at each release build.
+Verified 2026-12-05 for global, standard Claude API processing.
+The columns give USD per million tokens in the order plain input, output, five-minute write, one-hour write, and cached read.
+[Provider prices](https://platform.claude.com/docs/en/about-claude/pricing)
 
-| Model tier | Input $/1M | Output $/1M |
-|---|---|---|
-| Frontier (Fable-class) | 10.00 | 50.00 |
-| Opus-class | 5.00 | 25.00 |
-| Sonnet-class | 3.00 | 15.00 |
-| Haiku-class | 1.00 | 5.00 |
-
-Multipliers that matter for cost math (Appendix A): cache read ~0.1×, cache write 1.25× (5m TTL) / 2× (1h TTL), batch 0.5×.
+| Model and prompt band | Input | Output | 5 min | 1 h | Read |
+|---|---:|---:|---:|---:|---:|
+| Fable 5.2 | 8 | 40 | 10 | 16 | 0.20 |
+| Opus 5.5 | 4 | 20 | 5 | 8 | 0.20 |
+| Sonnet 5.5 | 2 | 10 | 2.50 | 4 | 0.10 |
+| Haiku 5.5, at most 100K input tokens | 0.10 | 0.50 | 0.125 | 0.20 | 0.01 |
+| Haiku 5.5, above 100K input tokens | 0.50 | 2.50 | 0.625 | 1 | 0.05 |
 
 OpenAI wire facts used by lab01's twin: chat.completions structured output rides `response_format={"type": "json_schema", "json_schema": {name, schema, strict}}`; `max_completion_tokens` is the current token cap (`max_tokens` is deprecated for newer models); the SDK's `base_url` must end in `/v1`. No OpenAI model id is pinned anywhere in the repo by design — the live test reads `OPENAI_LIVE_MODEL` from the environment (verified against openai-python 3.x request serialization via mockllm, 2026-09-01).
 
 Concept provenance for the 2026-09 additions (spec terminal states/evidence/rollback; verifier caps and cross-family checking; control-plane credential isolation; hook-vs-review economics; harness overhead as a measured line; efficiency vs intelligence frontier; the reviewer-plateau stall; verification as the throughput ceiling): distilled from the author's reading notes on the mid-2026 practitioner literature — Cole Murray's software-factory essay (OpenInspect), the Azure Architecture Center's agent-orchestration patterns, Databricks' "Managing AI Coding Costs at Scale", Matt Pocock's harness payload-trimming guide, Dan Shapiro's L0–L5 automation levels, Geoffrey Litt's "Understanding is the new bottleneck", and the Extensible Software capability-security essay. Mechanisms only are carried into chapters; company names and unverified figures stay out of the book.
+
+## December editorial sources
+
+These entries were checked on 2026-12-05.
+
+- **Conversation state.** Chat Completions accepts client-managed history. Responses can retrieve earlier context via a stored response ID. Prior input in a chain remains billable. [OpenAI API guide](https://developers.openai.com/api/docs/guides/conversation-state)
+- **Hosted harness.** The OpenAI Agents API launched in public beta on 2026-09-10. It manages sessions and recovery with a selectable execution environment. The Agents SDK in Lab 6 is a separate library. [Launch announcement](https://openai.com/index/introducing-the-agents-api/) · [Runtime guide](https://developers.openai.com/api/docs/guides/agents-api/overview)
+- **MCP.** Trace 11 follows the published 2026-07-28 core. Trace 20's remote skill is a Claude Code client feature introduced in beta in v2.1.332 on 2026-11-25. [MCP changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog) · [Client release](https://github.com/anthropics/claude-code/releases/tag/v2.1.332)
+- **Permissions.** The ordinary interactive example uses the default mode and a command hook with no decision. Check deny, ask, and allow rules in that order. Use the documented hook output for the event. [Rules and modes](https://code.claude.com/docs/en/permissions) · [Hook reference](https://code.claude.com/docs/en/hooks)
+- **Long sessions.** CompactionBench (November 2026 preprint) tests repeated compaction and measures cache reuse and foreground delay. The chapter and lab examples use illustrative data. [Study](https://www.microsoft.com/en-us/research/publication/benchmarking-long-horizon-agent-context-compaction-with-compactionbench/)
+- **Memory.** Anthropic's 2026-11-06 experiments found that persistent notes helped some multi-document tasks. They also report a single-document task with no clear benefit. [Study](https://www.anthropic.com/research/components-of-agent-memory)
+- **Evaluation.** METR's 2026-11-20 report describes saturation on its earlier suite and partial scoring on some new tasks. Use its task coverage and human baseline when interpreting a horizon. The book's fixed trial grid measures observed fractions on four tasks. [METR report](https://evals.alignment.org/blog/2026-11-20-q4-2026-capability-update/) · [Repeated-trial metrics](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
 
 ## Sources
 
