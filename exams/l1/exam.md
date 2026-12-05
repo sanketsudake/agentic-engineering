@@ -28,17 +28,12 @@ Your answer must:
 - name who reads each part — the model, the harness, or the provider;
 - explain what goes wrong when the description says only what the tool does.
 
-**E1.A3 (10 pts) — Correct a teammate who believes that the provider keeps your file server-side.**
+**E1.A3 (10 pts) — Follow a file tool result into the next model call under two API contracts.**
 
-Your agent runs its `read_file` tool.
-In its next response, the model discusses the contents of the file.
-A teammate concludes that the provider stored the file server-side for the session.
-
-Your answer must:
-
-- correct the teammate;
-- explain what crosses the wire on the next request;
-- explain what that means for a session of 40 turns.
+The tool returns a file excerpt.
+Compare caller-managed history with a stored Responses API chain.
+For each contract, name what crosses the wire and how the model gets the earlier context.
+Explain what a smaller request tells you about input billing over 40 turns.
 
 **E1.A4 (10 pts) — Name the segments of the context window that an agent turn carries.**
 
