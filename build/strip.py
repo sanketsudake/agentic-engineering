@@ -14,6 +14,7 @@ HEADING_RE = re.compile(r"^#{1,3} ")
 QUESTION_RE = re.compile(r"^\*\*(Q \d+\.\d+|E\d\.[A-Z]\d+)")
 ANSWER_MARKERS = (r"^\*\*Answer\.\*\*", r"^\*Strong answers also mention:\*")
 SECTION_MARKERS = (r"^\*\*Fix\.\*\*", r"^\*\*Critique\.\*\*",
+                   r"^\*\*Model artifact\.\*\*", r"^\*\*Model answer\.\*\*",
                    r"^\*\*What reviewers look for\.\*\*")
 WHATS_WRONG_RE = re.compile(r"^\*\*What's wrong\?\*\*")
 ALL_MARKERS = ANSWER_MARKERS + SECTION_MARKERS

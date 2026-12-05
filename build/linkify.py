@@ -48,8 +48,7 @@ def _protect(line: str):
         spans.append(m.group(0))
         return f"\x00{len(spans) - 1}\x00"
 
-    line = re.sub(r"`[^`]*`", hide, line)
-    line = re.sub(r"\[[^\]]*\]\([^)]*\)", hide, line)
+    line = re.sub(r"\[[^\]]*\]\([^)]*\)|`[^`]*`", hide, line)
     return line, spans
 
 
