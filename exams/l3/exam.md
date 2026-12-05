@@ -34,7 +34,7 @@ Your answer must:
 
 - state what the green result of a gate must claim;
 - derive from that claim why the gate needs your org's own task distribution;
-- say what the public benchmark is still legitimately for.
+- give one use for the benchmark and one local check that would support the same decision.
 
 **E3.A3 (10 pts) — Design the permission surface for a fleet of two hundred unattended CI agents.**
 
