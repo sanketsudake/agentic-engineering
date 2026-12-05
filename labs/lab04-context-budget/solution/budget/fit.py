@@ -1,7 +1,9 @@
 """Reference solution for Lab 4: keep a transcript under a token budget."""
 from __future__ import annotations
 
-from .tokens import message_tokens
+import re
+
+from .tokens import message_tokens, total_tokens
 
 TOOL_TRUNCATE_TOKENS = 600  # a tool message over this many tokens gets cut
 TRUNCATE_MARKER = "\n[truncated]"
@@ -54,31 +56,28 @@ def _marker(n_dropped: int) -> dict:
 def fit_context(messages: list[dict], budget: int) -> list[dict]:
     system, task = messages[0], messages[1]
     rest = _truncate_tool_messages(messages[2:])
-    turns = _segment_turns(rest)
+    prior_count = 0
+    if rest and rest[0]["role"] == "system":
+        marker = re.fullmatch(r"\[context compacted: (\d+) messages dropped\]", rest[0]["content"])
+        if marker:
+            prior_count = int(marker.group(1))
+            rest = rest[1:]
 
-    base_cost = message_tokens(system) + message_tokens(task)
+    prefix = [system, task]
+    retained_cost = total_tokens(prefix) + total_tokens(rest)
+    dropped = prior_count
+    offset = 0
+    for turn in _segment_turns(rest):
+        marker_cost = message_tokens(_marker(dropped)) if dropped else 0
+        if retained_cost + marker_cost <= budget:
+            break
+        offset += len(turn)
+        dropped += len(turn)
+        retained_cost -= total_tokens(turn)
 
-    def turns_cost(turn_list: list[list[dict]]) -> int:
-        return sum(message_tokens(m) for t in turn_list for m in t)
-
-    # Try with everything kept, no marker (rule 1: nothing dropped yet).
-    if base_cost + turns_cost(turns) <= budget:
-        return [system, task, *(m for t in turns for m in t)]
-
-    # Drop turns oldest-first until system + task + marker + kept turns fit.
-    kept = list(turns)
-    total_msgs = sum(len(t) for t in turns)
-    while kept:
-        n_dropped = total_msgs - sum(len(t) for t in kept)
-        marker = _marker(n_dropped)
-        cost = base_cost + message_tokens(marker) + turns_cost(kept)
-        if cost <= budget:
-            return [system, task, marker, *(m for t in kept for m in t)]
-        kept.pop(0)  # drop the oldest surviving turn
-
-    # Nothing left but system + task + marker.
-    marker = _marker(total_msgs)
-    if base_cost + message_tokens(marker) <= budget:
-        return [system, task, marker]
-
+    if dropped:
+        prefix.append(_marker(dropped))
+    result = prefix + rest[offset:]
+    if total_tokens(result) <= budget:
+        return result
     raise ValueError("budget too small")

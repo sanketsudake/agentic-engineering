@@ -9,7 +9,7 @@ every model turn so a long session never blows its context window.
 
 ```bash
 uv sync
-uv run pytest                      # 9 red tests are your task list
+uv run pytest                      # 10 red tests are your task list
 ```
 
 **Reference check:**
@@ -28,12 +28,17 @@ LAB_TARGET=solution uv run pytest  # the reference implementation passing
    never exceed the budget, truncate oversized tool results before
    dropping anything, then drop whole turns oldest-first, and mark what you
    dropped so the model knows its context was compacted.
-3. Make the 9 tests in `tests/test_lab.py` pass. They run against the
+3. Make the 10 tests in `tests/test_lab.py` pass. They run against the
    shared 22-message coding-agent fixture in `tests/conftest.py` — a
    realistic session with one 5,000-character tool dump buried in the
    middle.
 
 **Done means:** `uv run pytest` is fully green against `starter/`.
+
+One test reduces the same session twice.
+The original task names an evidence file.
+After both reductions, read the expected refund from that file.
+Check that the marker counts the lost messages across both reductions.
 
 ## What this proves
 
@@ -53,4 +58,4 @@ rather than confidently restate a wrong assumption.
 
 There is no live mode for this lab on purpose: `fit_context()` never calls
 a model. It is pure list-in, list-out logic over a transcript, so the same
-9 tests can assert its behavior exactly, turn by turn.
+tests can assert its behavior exactly, turn by turn.

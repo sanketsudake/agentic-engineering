@@ -31,6 +31,9 @@ LAB_TARGET=solution uv run pytest  # the reference implementation passing
 Model access is a scripted fake chat model from `langchain_core` (`FakeMessagesListChatModel`) — zero network, zero keys.
 There is no live mode for this lab on purpose: the point is the checkpointer, not the model.
 
+Compare the saved state for the original thread with a different thread ID.
+Identify the message that proves the original conversation resumed after restart.
+
 ## What this proves
 
 Persistence is a harness feature, not a model feature.
