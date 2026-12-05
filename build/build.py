@@ -69,7 +69,7 @@ def render_mermaid(code: str) -> str:
         # is not. Retry before failing the whole build over a flake.
         for attempt in range(3):
             r = subprocess.run(
-                ["mmdc", "-i", src, "-o", png, "-b", "white", "-s", "3", "-w", "1000",
+                ["mmdc", "-i", src, "-o", png, "-b", "white", "-s", "3",
                  "-p", PPTR, "-c", MERMAID_CFG, "--quiet"],
                 capture_output=True, text=True)
             if r.returncode == 0 and os.path.exists(png):
@@ -210,6 +210,8 @@ if missing:
 
 css = open(os.path.join(BUILD, "style.css")).read().replace("{{FONT_DIR}}", FONT_DIR)
 cover = open(os.path.join(BUILD, "cover.html")).read()
+edition_label = "Candidate edition · Self-test" if STRIP else "Full edition · Worked answers"
+cover = cover.replace("{{EDITION}}", edition_label)
 
 doc = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{css}</style></head><body>
 {cover}

@@ -1,5 +1,7 @@
 {
   "theme": "base",
+  "layout": "dagre",
+  "htmlLabels": false,
   "themeVariables": {
     "fontFamily": "IBM Plex Sans, Helvetica, Arial, sans-serif",
     "fontSize": "16px",
@@ -30,6 +32,11 @@
     "sequenceNumberColor": "#FFFFFF",
     "activationBkgColor": "#F5CBA9",
     "activationBorderColor": "#C2410C"
+  },
+  "flowchart": {
+    "rankSpacing": 18,
+    "nodeSpacing": 22,
+    "padding": 8
   },
   "sequence": {
     "actorMargin": 20,
