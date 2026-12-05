@@ -23,7 +23,7 @@ The second request costs a fraction of the first.
 
 **E2.A3 (10 pts) — Predict what happens on the next request, and explain why all three results must return in one message.**
 
-The model emits three parallel tool calls.
+The Anthropic Messages API returns three tool calls in one assistant message.
 A teammate refactors your loop so that each result returns in its own separate message,
 "so the model sees results sooner".
 

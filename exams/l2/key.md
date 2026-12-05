@@ -24,12 +24,14 @@ Subtract nothing for extra correct detail (retry policy, `is_error`, streaming).
 
 **Award.**
 
-- 2 pts: prompt caching — the provider matches the rendered request prefix (tools, then system, then messages) against a cached prefix ending at a `cache_control` breakpoint, and reads the match at ~0.1× the input price; only the new suffix is processed in full.
+- 2 pts: prompt caching — the provider matches the rendered request prefix (tools, then system, then messages) against a cached prefix ending at a `cache_control` breakpoint, and reads the matching part at the model's cache-read rate; only the new suffix is processed in full.
 - 1 pt: the first request paid a write premium (1.25× at the 5-minute TTL, 2× at 1 hour), which is why the saving starts at the second request.
 - 1 pt: names `usage.cache_read_input_tokens` — nonzero on the repeat is the proof.
 - 1 pt: one correct fragility: any changed byte earlier in the prefix invalidates everything after it; TTL expiry; or the minimum cacheable prefix size below which caching silently no-ops.
 
 **E2.A3 (10 pts)**
+
+Score this answer against the Anthropic Messages contract in the question.
 
 **Award.**
 

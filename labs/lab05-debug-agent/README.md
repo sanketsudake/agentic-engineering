@@ -33,6 +33,10 @@ LAB_TARGET=solution uv run pytest  # the reference implementation passing
 
 **Done means:** `uv run pytest` is fully green against `starter/`.
 
+Before editing the loop, identify the first tool call that produces the wrong result.
+Record its call ID and the result that the model receives.
+After the fix, compare that pair in the two transcripts.
+
 ## What this proves
 
 Three bug classes account for most production agent incidents
