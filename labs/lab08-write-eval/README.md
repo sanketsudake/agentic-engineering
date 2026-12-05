@@ -11,7 +11,7 @@ on the same 10 tasks.
 
 ```bash
 uv sync
-uv run pytest                      # 7 red tests are your task list
+uv run pytest                      # 9 red tests are your task list
 ```
 
 **Reference check:**
@@ -33,7 +33,8 @@ LAB_TARGET=solution uv run pytest  # the reference implementation passing
    - `judge_grader` — call the injected judge model with a rubric prompt that includes the FULL transcript, and parse its 0/1 verdict.
 3. Open `starter/evalkit/runner.py`.
    Implement `run_eval(agent_fn, tasks, graders)`: run every task through the agent, score it with every grader, and return a report with per-task scores and an aggregate.
-4. Make the 7 tests in `tests/test_lab.py` pass.
+4. Implement `score_trials()`. Use the four tasks in Q 10.4 to compare first-attempt success, any success, and consistent success.
+5. Make the 9 tests in `tests/test_lab.py` pass.
    The last two run your finished eval end to end, once against `good_agent` and once against `buggy_agent` — that pair is the point of the lab, not a formality.
 
 **Done means:** `uv run pytest` is fully green against `starter/`,

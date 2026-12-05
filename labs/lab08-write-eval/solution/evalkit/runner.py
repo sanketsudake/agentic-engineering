@@ -4,6 +4,21 @@ from __future__ import annotations
 from typing import Callable
 
 
+def score_trials(trials: list[list[bool]]) -> dict[str, float]:
+    """Score equally many attempts on each task. Each row is in attempt order."""
+    if not trials or not trials[0]:
+        raise ValueError("provide at least one task and one attempt")
+    attempts = len(trials[0])
+    if any(len(row) != attempts for row in trials):
+        raise ValueError("each task needs the same number of attempts")
+    tasks = len(trials)
+    return {
+        "first": sum(row[0] for row in trials) / tasks,
+        "any": sum(any(row) for row in trials) / tasks,
+        "all": sum(all(row) for row in trials) / tasks,
+    }
+
+
 def run_eval(agent_fn: Callable[[dict], object], tasks: list[dict],
              graders: dict[str, Callable[[list[dict], dict], float]]) -> dict:
     """Run every task, score it with every grader, aggregate.

@@ -4,6 +4,15 @@ from __future__ import annotations
 from typing import Callable
 
 
+def score_trials(trials: list[list[bool]]) -> dict[str, float]:
+    """Return the fractions of tasks passing their first, any, and all attempts.
+
+    Return keys "first", "any", and "all". Each row is one task, in attempt order.
+    Raise ValueError for empty input, empty rows, or unequal numbers of attempts.
+    """
+    raise NotImplementedError("score the recorded attempts for each task")
+
+
 def run_eval(agent_fn: Callable[[dict], object], tasks: list[dict],
              graders: dict[str, Callable[[list[dict], dict], float]]) -> dict:
     """Run every task, score it with every grader, aggregate.
