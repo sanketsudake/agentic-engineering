@@ -6,7 +6,11 @@ live-model runs are optional extras behind the `live` pytest marker,
 and they accept either provider — Anthropic or OpenAI
 (or any OpenAI-compatible endpoint via `OPENAI_BASE_URL`: Ollama, vLLM, OpenRouter).
 
-Workflow:
+Start with Chapter 1 and Lab 3, **Build the tool loop**.
+The numbers identify labs across the book.
+In a new checkout, the first dependency sync needs a connection or a populated package cache.
+
+From a lab directory:
 
 ```bash
 cd labs/lab03-tool-loop
@@ -28,7 +32,7 @@ LAB_TARGET=solution uv run pytest  # see the reference solution pass
 | 09 | Operate a coding agent | L2 | Claude Code | transcripts + config linting | Ch 8 |
 | 10 | Tracing & failure taxonomy | L3 | plain Python | recorded transcripts | Ch 12 |
 | 11 | Guardrails & tool-permission design | L3 | framework-agnostic | adversarial scripts | Ch 11 |
-| 12 | Capstone: eval-gated release | L3 | your choice | composes labs 03 + 08 | Ch 14 *(planned)* |
+| 12 | Capstone: eval-gated release | L3 | plain Python | uses the loop from Lab 3 and the eval from Lab 8 | Ch 13 |
 
 `labs/common/` holds `worksheet_common`, the shared offline harness:
 `ScriptedModel` (deterministic in-process fake model),

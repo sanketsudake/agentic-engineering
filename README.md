@@ -18,7 +18,24 @@ and prove it against labs and per-level exams.
 [candidate edition](https://github.com/sanketsudake/agentic-engineering/releases/latest/download/agentic-engineering-worksheet-candidate.pdf) (model answers stripped, for self-testing) ·
 [all releases](https://github.com/sanketsudake/agentic-engineering/releases)
 
-Labs and exam practicals run offline with zero API keys: `cd labs/lab03-tool-loop && uv sync && uv run pytest`.
+## Start with the tool loop
+
+Read Chapter 1, then open Lab 3.
+You need Git, Python 3.10 or later, and [uv](https://docs.astral.sh/uv/).
+From a terminal, run:
+
+```bash
+git clone https://github.com/sanketsudake/agentic-engineering.git
+cd agentic-engineering/labs/lab03-tool-loop
+uv sync --frozen
+uv run pytest
+```
+
+The first sync downloads the dependencies.
+After setup, the tests run offline without API keys.
+The first starter test stops with `NotImplementedError: your loop goes here`.
+Start with `starter/agent/loop.py` and follow the first tool call to its result.
+[Lab 3 instructions](labs/lab03-tool-loop/README.md)
 
 ## Chapters
 
