@@ -1,7 +1,7 @@
 # L2 Exam — The Operator
 
 This exam verifies: you can independently build, debug, and eval a production agent.
-Score yourself against `exams/l2/key.md` after finishing — not before.
+Use the [scoring key](key.md) after you finish.
 
 **Time:** 3 hours (Sections A–B closed-book, 90 min; Section C open-repo, 90 min).
 **Materials:** Sections A–B: nothing. Section C: this repo, no live model access needed.
@@ -118,7 +118,7 @@ def run_agent(client, tools, user_msg, max_turns=6):
 
 ## Section C — Practical (30 points)
 
-Open `exams/l2/practical/` and follow its README.
+Open the [practical instructions](practical/README.md).
 A vendored tool-loop agent fails 3 of the 10 tasks in the eval suite that the project provides.
 
 1. Run the eval.

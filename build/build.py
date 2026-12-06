@@ -11,6 +11,7 @@ and a Chromium/Chrome for mermaid rendering (set CHROME_PATH to point at a
 specific binary; otherwise mermaid-cli uses its own bundled browser).
 """
 import hashlib, json, os, re, shutil, subprocess, sys, time
+from pathlib import Path
 import markdown
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
@@ -98,28 +99,14 @@ def replace_mermaid(md_text: str) -> str:
 
 # ---- candidate edition: strip model answers (see build/strip.py) ----
 sys.path.insert(0, BUILD_DIR)
+from pdf_links import rewrite_links
+from refs import github_slug
 from strip import strip_answers
 
-def md2html(text: str) -> str:
-    return markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists", "smarty"])
 
-# ---- cross-reference links: repo-relative on GitHub, internal in the PDF ----
-# Chapters link as "ch03.md" and traces as "ch04.md#trace-9-what-happens-...",
-# which a reader browsing the repository can follow. The PDF is one document,
-# so the same links become "#chapter-3" and "#trace-9" — the ids this file
-# assigns below. Without this rewrite every link in the PDF would be dead.
-def rewrite_links(html: str) -> str:
-    html = re.sub(r'href="ch(\d\d)\.md#trace-(\d+)[^"]*"',
-                  lambda m: f'href="#trace-{int(m.group(2))}"', html)
-    html = re.sub(r'href="(?:\.\./)*chapters/ch(\d\d)\.md#trace-(\d+)[^"]*"',
-                  lambda m: f'href="#trace-{int(m.group(2))}"', html)
-    html = re.sub(r'href="ch(\d\d)\.md"',
-                  lambda m: f'href="#chapter-{int(m.group(1))}"', html)
-    html = re.sub(r'href="(?:\.\./)*chapters/ch(\d\d)\.md"',
-                  lambda m: f'href="#chapter-{int(m.group(1))}"', html)
-    html = re.sub(r'href="(?:\.\./)*(?:chapters/)?appendices\.md#appendix-([a-g])[^"]*"',
-                  lambda m: f'href="#appendix-{m.group(1)}"', html)
-    return html
+def md2html(text: str) -> str:
+    return markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists", "smarty", "toc"],
+                             extension_configs={"toc": {"slugify": lambda title, sep: github_slug(title)}})
 
 def slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
@@ -128,13 +115,14 @@ def slug(s: str) -> str:
 toc_entries = []    # (level, title, anchor)
 trace_entries = []  # (num, title, anchor)
 lab_entries = []    # (num, title, anchor)
-body_parts = []
+body_parts = []  # (source file or None for a part divider, rendered HTML)
+destinations = {}
 
 for part_title, files in PARTS:
     part_anchor = "part-" + slug(part_title.split("—")[0])
     if not part_title.startswith("Appendices"):
         toc_entries.append((0, part_title, part_anchor))
-        body_parts.append(f'<div class="part-page" id="{part_anchor}"><h1 class="part-title">{part_title}</h1></div>')
+        body_parts.append((None, f'<div class="part-page" id="{part_anchor}"><h1 class="part-title">{part_title}</h1></div>'))
     for fn in files:
         text = open(os.path.join(CH, fn)).read()
         if STRIP:
@@ -144,14 +132,29 @@ for part_title, files in PARTS:
         title = m.group(1).strip()
         anchor = slug(title.split("—")[0].strip())
         text = text[m.end():]
-        def trace_sub(mm):
-            num, rest = mm.group(1), mm.group(2)
-            ta = f"{SPINE_LABEL.lower()}-{num}"
-            trace_entries.append((int(num), rest.strip(), ta))
-            return f'<h3 class="flow" id="{ta}">{SPINE_LABEL} {num}: {rest.strip()}</h3>'
-        html = md2html(text)
-        html = rewrite_links(html)
-        html = re.sub(rf"<h3>{SPINE_LABEL} (\d+): (.*?)</h3>", trace_sub, html)
+        source = (Path(CH) / fn).resolve()
+        headings = {"": anchor, github_slug(title): anchor}
+        destinations[source] = headings
+
+        def label_heading(match):
+            level, fragment, label = match.groups()
+            dest = f"{anchor}--{fragment}"
+            style = ""
+            trace = re.fullmatch(rf"{SPINE_LABEL} (\d+): (.*)", label)
+            appendix = re.match(r"Appendix ([A-G])\b", label)
+            if level == "3" and trace:
+                num, rest = trace.groups()
+                dest = f"trace-{num}"
+                style = ' class="flow"'
+                trace_entries.append((int(num), rest, dest))
+            elif fn == "appendices.md" and level == "2" and appendix:
+                dest = "appendix-" + appendix[1].lower()
+                style = ' class="chapter-title appendix"'
+                toc_entries.append((0, label, dest))
+            headings[fragment] = dest
+            return f'<h{level}{style} id="{dest}">{label}</h{level}>'
+
+        html = re.sub(r'<h([1-6]) id="([^"]+)">(.*?)</h\1>', label_heading, md2html(text), flags=re.S)
         # level badges: [L1] [L2] [L3] anywhere in rendered prose
         html = re.sub(r"\[L([123])\]", r'<span class="level l\1">L\1</span>', html)
         # lab callouts: blockquote whose first strong text is "Lab N — title."
@@ -165,16 +168,15 @@ for part_title, files in PARTS:
             r"<blockquote>\s*<p><strong>Lab (\d+) (?:—|&mdash;) (.*?)\.</strong>(.*?)</p>\s*</blockquote>",
             lab_sub, html, flags=re.S)
         if fn == "appendices.md":
-            html = re.sub(r"<h2>(Appendix [A-G][^<]*)</h2>",
-                          lambda mm: f'<h2 class="chapter-title appendix" id="{slug(mm.group(1)[:10])}">{mm.group(1)}</h2>', html)
-            for mm in re.finditer(r'id="(appendix-[a-g])">([^<]+)<', html):
-                toc_entries.append((0, mm.group(2), mm.group(1)))
-            body_parts.append(f'<section class="chapter">{html}</section>')
+            body_parts.append((source, f'<section class="chapter" id="{anchor}">{html}</section>'))
         else:
             toc_entries.append((1, title, anchor))
-            body_parts.append(
+            body_parts.append((source,
                 f'<section class="chapter"><h2 class="chapter-title" id="{anchor}" '
-                f'data-title="{title.split("—")[1].strip() if "—" in title else title}">{title}</h2>{html}</section>')
+                f'data-title="{title.split("—")[1].strip() if "—" in title else title}">{title}</h2>{html}</section>'))
+
+body = "".join(rewrite_links(html, source, destinations, Path(ROOT)) if source else html
+               for source, html in body_parts)
 
 # ---- TOC + trace index + labs index ----
 toc_html = ['<div class="toc-page"><h2 class="toc-h">Contents</h2><ul class="toc">']
@@ -216,7 +218,7 @@ cover = cover.replace("{{EDITION}}", edition_label)
 doc = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{css}</style></head><body>
 {cover}
 {''.join(toc_html)}
-{''.join(body_parts)}
+{body}
 </body></html>"""
 
 edition = "-candidate" if STRIP else ""
@@ -228,6 +230,8 @@ if fail:
     sys.exit(1)
 
 from weasyprint import HTML
+from check_pdf_links import check_pdf_links
 out = os.path.join(DIST, f"{BOOK_SLUG}{edition}.pdf")
 HTML(os.path.join(DIST, f"worksheet{edition}.html")).write_pdf(out)
+check_pdf_links(out, doc)
 print(f"PDF written: {out}")
