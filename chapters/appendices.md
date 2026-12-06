@@ -283,13 +283,38 @@ The choice between pinned files and file memory ([Chapter 5](ch05.md)) depends o
 Kill-criterion: if the repeated-read rate stays above 10% after pinning, the compaction policy itself is wrong."
 Turns the fix into a regression gate, names the choice to make, and sets an exit condition.
 
+### Practice from memory
+
+At each **Predict** prompt, cover the steps below it.
+Write your answer before you read further.
+Compare it with a specific trace event, test result, or source passage.
+If they disagree, circle the first event your answer cannot explain.
+Try the case again with one fact changed.
+
+Keep a row for each skill you want to check.
+Beside each case, write the date, your answer, and the evidence you used.
+Try the second case in a later session with your notes closed.
+
+| Skill | First check | Later check from memory |
+|---|---|---|
+| Follow a tool call | Match a call to its result in Lab 3. | Diagnose the missing result in Lab 5. |
+| Recover a fact | Find the source after the second reduction in Lab 4. | Explain which record survives the restart in Lab 7. |
+| Judge a run | Score the attempts in Lab 8. | Use the failed task in Lab 12 to defend a release decision. |
+
+Mark a skill independent after you can explain both cases without help.
+If you needed a hint, ask which event would have looked different if your answer were true.
+After two unsuccessful attempts, read the worked answer and try a different case.
+For a harder check, change one assumption and teach the case to another engineer.
+Finish with the exam on your route.
+Use its key after you have committed to your answers.
+
 ### How to read at your level
 
 | You are | Read | Do | Prove it |
 |---|---|---|---|
-| Builder | Parts A–B, then [Chapter 7](ch07.md) | Start with Lab 3, then Labs 1 and 2. Try Labs 4 and 5 for harder practice. | Explain Traces 1, 2, and 9. Sit the [L1 exam](https://github.com/sanketsudake/agentic-engineering/blob/main/exams/l1/exam.md). |
-| Operator | Find a symptom in Appendix A, then read its chapter | Diagnose it in Lab 5. Use Lab 8 to check the fix. Follow the other lab callouts in reading order. | Explain the first event that identifies the failure. Sit the [L2 exam](https://github.com/sanketsudake/agentic-engineering/blob/main/exams/l2/exam.md). |
-| Architect | [Chapter 13](ch13.md) and the decisions in Appendix D | Run Lab 12. Write one design capstone in [Chapter 14](ch14.md). | State a decision and its reversal condition. Sit the [L3 exam](https://github.com/sanketsudake/agentic-engineering/blob/main/exams/l3/exam.md). |
+| Builder | Parts A–B, then [Chapter 7](ch07.md) | Start with Lab 3, then Labs 1 and 2. Try Labs 4 and 5 for harder practice. | Explain Traces 1, 2, and 9. Sit the [L1 exam](../exams/l1/exam.md). |
+| Operator | Find a symptom in Appendix A, then read its chapter | Diagnose it in Lab 5. Use Lab 8 to check the fix. Follow the other lab callouts in reading order. | Explain the first event that identifies the failure. Sit the [L2 exam](../exams/l2/exam.md). |
+| Architect | [Chapter 13](ch13.md) and the decisions in Appendix D | Run Lab 12. Write one design capstone in [Chapter 14](ch14.md). | State a decision and its reversal condition. Sit the [L3 exam](../exams/l3/exam.md). |
 
 ## Appendix D — The architect's lens
 
