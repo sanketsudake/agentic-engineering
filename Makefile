@@ -7,6 +7,7 @@ pdf-candidate:
 	STRIP_ANSWERS=1 python3 build/build.py
 
 check:
+	python3 -m unittest discover -s build -p 'test_*.py'
 	python3 build/linkify.py --check
 	python3 build/check_book.py
 	python3 build/check_diagrams.py chapters/*.md

@@ -25,7 +25,9 @@ jobs:
 
       # Fail fast on content problems before installing heavy deps.
       - name: Check cross-reference links
-        run: python3 build/linkify.py --check
+        run: |
+          python3 -m unittest discover -s build -p 'test_*.py'
+          python3 build/linkify.py --check
 
       - name: Check book (stdlib linter)
         run: |

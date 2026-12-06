@@ -1,7 +1,7 @@
 # L1 Exam — The Builder
 
 This exam verifies: you can explain the agent loop and build a working agent from parts.
-Score yourself against `exams/l1/key.md` after finishing — not before.
+Use the [scoring key](key.md) after you finish.
 
 **Time:** 2 hours (Section A closed-book, 75 min; Section B open-repo, 45 min).
 **Materials:** Section A: nothing. Section B: this repo, no live model access needed.
@@ -71,7 +71,7 @@ Your answer must:
 
 ## Section B — Practical (30 points)
 
-Open `exams/l1/practical/` and follow its README.
+Open the [practical instructions](practical/README.md).
 Assemble a working micro-agent: implement `run_agent()` against the dispatcher,
 the toolbox, and the scripted model that the project provides.
 Scored by pytest: 10 checks × 3 points. Paste your pytest output into the score sheet.
