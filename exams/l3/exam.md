@@ -1,7 +1,7 @@
 # L3 Exam — The Architect
 
 This exam verifies: you can commit to defensible positions and design org-scale agentic systems.
-Score yourself against `exams/l3/key.md` after finishing — not before.
+Use the [scoring key](key.md) after you finish.
 
 **Time:** 3 hours (Section A closed-book, 60 min; Sections B–C open-repo, 120 min).
 **Materials:** Section A: nothing. Sections B–C: this repo, no live model access needed.
@@ -34,7 +34,7 @@ Your answer must:
 
 - state what the green result of a gate must claim;
 - derive from that claim why the gate needs your org's own task distribution;
-- say what the public benchmark is still legitimately for.
+- give one use for the benchmark and one local check that would support the same decision.
 
 **E3.A3 (10 pts) — Design the permission surface for a fleet of two hundred unattended CI agents.**
 
@@ -87,7 +87,7 @@ Scored on the Appendix C Tier-4 rubric row; the key maps each rubric line to poi
 
 ## Section C — Practical (30 points)
 
-Open `exams/l3/practical/` and follow its README.
+Open the [practical instructions](practical/README.md).
 A candidate agent change must reach the fleet through a staged rollout: eval gate, canary, fleet.
 The rollout also carries a block exit and a rollback exit (Trace 33, Trace 34).
 The project provides the eval suite, both candidates, and deterministic canary telemetry.

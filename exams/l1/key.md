@@ -21,8 +21,7 @@ Tier-2 entries (E1.A5–E1.A7) grade the causal chain, not the conclusion.
   before anything runs (1 pt validation, 1 pt gating).
 - 1 pt: the **tool executor** runs the call in the environment
   (filesystem, shell — wherever the rename actually happens).
-- 2 pts: the **harness** appends the tool result to the context and resends
-  the whole thing; the loop repeats until the model has what it needs
+- 2 pts: the **harness** supplies the tool result for the next model call and checks whether the loop should continue
   (1 pt for the append, 1 pt for naming the repetition as a loop with a stop).
 - 1 pt: the **model** emits final text; the **harness** post-processes —
   any one of writing memory, firing hooks, recording telemetry.
@@ -55,18 +54,10 @@ Subtract nothing for extra correct detail (parallel tool calls, truncation, cach
 
 **Award.**
 
-- 3 pts: the correction — the provider API is stateless per call; nothing about the
-  session persists server-side between requests.
-- 3 pts: the actual mechanism — the **harness** appended the tool result to the
-  message list and resends the entire context (system prompt, tool definitions,
-  full history) on the next request; the model reads the file as ordinary input
-  tokens it was handed, not as anything it remembers.
-- 2 pts: the 40-turn implication — 40 growing requests, not 40 small ones, so
-  input tokens dominate agent cost and every oversized tool result is re-paid on
-  every later turn (hence result budgets and truncation).
-- 2 pts: heads off the near-miss — prompt caching makes the resend cheaper but is
-  a cost optimization, not server-side state: the full prefix is still sent and
-  any changed byte invalidates the match.
+- 3 pts for caller-managed history. Award one each for earlier messages, the tool call, and the result with its call ID.
+- 3 pts for the stored chain. Award one each for the previous response ID, the new result with its call ID, and provider retrieval of prior context.
+- 2 pts for explaining how the model gets the excerpt under both contracts. The tool returned its contents, and the next call includes them in context.
+- 2 pts for cost. Earlier input in the chain still counts toward billing. Request size alone cannot predict the cost over 40 turns.
 
 **E1.A4 (10 pts)**
 

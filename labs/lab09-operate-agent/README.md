@@ -55,6 +55,10 @@ Write the operating guidance a human
 
 **Done means:** `uv run pytest` is fully green against `starter/`.
 
+Choose one incident.
+Record the rule that decides the proposed call and one legitimate call that still succeeds.
+Explain which part the rule engine enforces and which part the instruction file asks the model to follow.
+
 ## What this proves
 
 Trace 18 (Chapter 7) walks a dangerous call through the gate: hook, then

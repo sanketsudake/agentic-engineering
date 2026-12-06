@@ -45,13 +45,19 @@ make check-labs   # every lab's solution passes its tests, offline
   `check_book.py` fails on any reference to a later chapter or to a trace that a
   later chapter carries. Say "later in this book" instead, with no number.
 
+Use a source-relative Markdown link for another chapter, a practice section, or an exam.
+The PDF opens included material at its heading.
+The website opens imported chapters on the site and repository-only exercises on GitHub.
+Use a full HTTPS URL for an outside source.
+Both PDF builds check the clickable annotations against the rendered links.
+
 ## Building the PDF
 
 Prereqs:
 
 ```bash
 pip install -r requirements.txt
-npm install -g @mermaid-js/mermaid-cli
+npm install -g @mermaid-js/mermaid-cli@12.2.0
 ```
 
 WeasyPrint needs system libraries on Linux (`libpango-1.0-0 libpangoft2-1.0-0`)

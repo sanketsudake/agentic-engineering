@@ -1,7 +1,7 @@
 # L1 Exam — The Builder
 
 This exam verifies: you can explain the agent loop and build a working agent from parts.
-Score yourself against `exams/l1/key.md` after finishing — not before.
+Use the [scoring key](key.md) after you finish.
 
 **Time:** 2 hours (Section A closed-book, 75 min; Section B open-repo, 45 min).
 **Materials:** Section A: nothing. Section B: this repo, no live model access needed.
@@ -28,17 +28,12 @@ Your answer must:
 - name who reads each part — the model, the harness, or the provider;
 - explain what goes wrong when the description says only what the tool does.
 
-**E1.A3 (10 pts) — Correct a teammate who believes that the provider keeps your file server-side.**
+**E1.A3 (10 pts) — Follow a file tool result into the next model call under two API contracts.**
 
-Your agent runs its `read_file` tool.
-In its next response, the model discusses the contents of the file.
-A teammate concludes that the provider stored the file server-side for the session.
-
-Your answer must:
-
-- correct the teammate;
-- explain what crosses the wire on the next request;
-- explain what that means for a session of 40 turns.
+The tool returns a file excerpt.
+Compare caller-managed history with a stored Responses API chain.
+For each contract, name what crosses the wire and how the model gets the earlier context.
+Explain what a smaller request tells you about input billing over 40 turns.
 
 **E1.A4 (10 pts) — Name the segments of the context window that an agent turn carries.**
 
@@ -76,7 +71,7 @@ Your answer must:
 
 ## Section B — Practical (30 points)
 
-Open `exams/l1/practical/` and follow its README.
+Open the [practical instructions](practical/README.md).
 Assemble a working micro-agent: implement `run_agent()` against the dispatcher,
 the toolbox, and the scripted model that the project provides.
 Scored by pytest: 10 checks × 3 points. Paste your pytest output into the score sheet.

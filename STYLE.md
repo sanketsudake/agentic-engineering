@@ -37,10 +37,13 @@ Use "use" not "utilize", "start" not "initiate", "show" not "demonstrate", "befo
 ### Cognitive flow
 
 - **Answer first, detail second.** The first sentence of a section states the outcome. The mechanism follows.
+- **Prediction prompts.** Ask one question about an observable result before showing the relevant trace steps.
+  Let the reader commit to an answer, then check it against a named event or source.
+  Revisit the same skill in a different case later.
 - **Define a term before you use it.** Definitions come in one clause: "the harness (the runtime that owns the loop, context assembly, and gating)".
 - **Never make the reader jump forward.** See the cross-reference rules below.
 - High signal, low noise: no filler ("It is important to note that…"), no marketing tone, no repetition of what another section said.
-- Never invent facts. Version-sensitive claims (model names, API features, SDK behavior, prices) must match the fact ledger the repository keeps for authors. Baseline is August 2026.
+- Never invent facts. Version-sensitive claims (model names, API features, SDK behavior, prices) must match the fact ledger the repository keeps for authors. Use the verification date recorded for each fact.
   Chapters never name that ledger or any other repository document that the PDF does not contain.
 
 ## Levels
@@ -189,9 +192,10 @@ These are the only answer-shaped markers, and each strips to its stated boundary
 | `**What's wrong?**` | the prompt line stays; everything under it goes, to the next heading |
 | `**Fix.**` | from the marker to the next heading |
 | `**Critique.**` | from the marker to the next heading |
+| `**Model artifact.**` and `**Model answer.**` | from the marker to the next heading, including the reviewer notes |
 | `**What reviewers look for.**` | from the marker to the next heading |
 
-Adding a new marker requires updating `strip_answers()` in `build/build.py`
+Adding a new marker requires updating `strip_answers()` in `build/strip.py`
 and the strip-integrity rule in `build/check_book.py` in the same commit.
 
 ## Lab callout format (strict)
@@ -199,7 +203,7 @@ and the strip-integrity rule in `build/check_book.py` in the same commit.
 A lab is referenced from exactly one chapter, as a blockquote placed right after the section that teaches the mechanism:
 
 ```markdown
-> **Lab 3 — Build the tool loop.** `labs/lab03-tool-loop/` · [L1] · ~45 min · offline.
+> **Lab 3 — Build the tool loop.** [`labs/lab03-tool-loop/`](https://github.com/sanketsudake/agentic-engineering/tree/main/labs/lab03-tool-loop) · [L1] · ~45 min · offline.
 > You implement `run_agent()` against a scripted model; 7 tests define done.
 ```
 

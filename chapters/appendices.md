@@ -23,16 +23,11 @@ For example: fifty tool calls at 2,000 tokens each add 100K tokens to every late
 
 ### Cache economics
 
-| Quantity | Value |
-|---|---|
-| Cache read | ~0.1× input price |
-| Cache write, 5-minute TTL | 1.25× input price |
-| Cache write, 1-hour TTL | 2× input price |
-| Batch processing | 0.5× on everything |
-| Break-even, 5-minute TTL | the 2nd request (1.25 + 0.1 < 2 × 1.0) |
-| Break-even, 1-hour TTL | the 3rd request (2 + 0.1 + 0.1 < 3 × 1.0) |
-| Minimum cacheable prefix | model-dependent, 512–4,096 tokens; below it the cache does nothing and gives no error |
-| Breakpoints | max 4; the prefix must match; render order is tools, then system, then messages |
+For the same model and the same prefix, compare one cache write plus later reads with sending plain input each time.
+Cache lifetime determines the write rate.
+A changed prefix or an expired entry can require another write.
+The dated pricing table below gives a worked example.
+Check the minimum cacheable prefix for the selected model.
 
 Four changes break the cache and give no error ([Trace 6](ch02.md#trace-6-what-happens-when-a-prompt-cache-hits--and-misses)):
 
@@ -79,15 +74,16 @@ Streaming improves only the latency the user feels; the total time does not chan
 
 ### Reliability over a loop
 
-An agent multiplies its per-step reliability by itself, once for every step.
-This table is that multiplication. It is the strongest argument in the book for short loops.
+Suppose every step is required, each succeeds independently with probability *p*, and a failed step ends the run.
+The chance of completing *n* steps is *p* raised to the power *n*.
+Shared outages and recovery steps change that calculation.
 
 | Reliability per step | 5 steps | 10 steps | 20 steps | 50 steps |
 |---|---|---|---|---|
 | 99% | 95% | 90% | 82% | 61% |
 | 95% | 77% | 60% | 36% | 8% |
-| 90% | 59% | 35% | 12% | 1% |
-| 80% | 33% | 11% | 1% | 0% |
+| 90% | 59% | 35% | 12% | <1% |
+| 80% | 33% | 11% | 1% | <1% |
 
 Read the 95% row. A step that works nineteen times in twenty finishes a twenty-step task about a third of the time.
 Two levers move that number, and only two:
@@ -103,7 +99,7 @@ A better prompt moves the first lever a little. Removing ten steps moves the sec
 |---|---|
 | Capability tier | does this step need judgment, or mechanics? |
 | Context window | does the working set fit, with space left for results? |
-| Cost ratio | adjacent tiers differ by 2–5 times, top to bottom by about 10; volume multiplies it |
+| Cost | what does each model cost per task that meets the acceptance criterion? |
 | Latency | does a user wait for this call? |
 
 Route by the cost of the decision: mechanical steps to a cheap tier, judgment to a capable one.
@@ -140,24 +136,40 @@ No setting makes the model deterministic: the same prompt can give a different a
 Measure over many runs ([Chapter 10](ch10.md));
 never claim that output is deterministic because the temperature is zero.
 
-### Model and pricing snapshot (dated 2026-08)
+### Model and pricing snapshot (5 December 2026)
 
-List prices, August 2026; re-verify before relying on them.
-The only place in this book with prices.
+These standard Claude API rates use global routing and US dollars per million tokens.
+Each listed model has a one-million-token context window and a maximum output of 128,000 tokens.
+Haiku 5.5 has two price bands based on the prompt size.
+[Model limits](https://platform.claude.com/docs/en/about-claude/models/overview) · [Price table](https://platform.claude.com/docs/en/about-claude/pricing)
 
-| Model tier | Input $/1M | Output $/1M |
-|---|---|---|
-| Frontier (Fable-class) | 10.00 | 50.00 |
-| Opus-class | 5.00 | 25.00 |
-| Sonnet-class | 3.00 | 15.00 |
-| Haiku-class | 1.00 | 5.00 |
+| Model | Input | Output | Cache write, 5 min | Cache write, 1 h | Cache read |
+|---|---:|---:|---:|---:|---:|
+| Fable 5.2 | 8.00 | 40.00 | 10.00 | 16.00 | 0.20 |
+| Opus 5.5 | 4.00 | 20.00 | 5.00 | 8.00 | 0.20 |
+| Sonnet 5.5 | 2.00 | 10.00 | 2.50 | 4.00 | 0.10 |
+| Haiku 5.5, up to 100,000 input tokens | 0.10 | 0.50 | 0.125 | 0.20 | 0.01 |
+| Haiku 5.5, above 100,000 input tokens | 0.50 | 2.50 | 0.625 | 1.00 | 0.05 |
 
-Multipliers: cache read ~0.1×, cache write 1.25× (5m) / 2× (1h), batch 0.5× (table above).
+Example: two Sonnet 5.5 calls share a 10,000-token prefix within five minutes.
+Plain input for that prefix costs 0.02 dollars on each call, or 0.04 dollars total.
+A five-minute write costs 0.025 dollars and the read costs 0.001 dollars.
+The prefix costs 0.026 dollars in total.
+Add the new input and output for each call separately.
 
-| Tier | Context window | Max output |
-|---|---|---|
-| Frontier, Opus, Sonnet classes | 1M tokens | 128K |
-| Haiku class | 200K tokens | 64K |
+### Claude Code permission modes (5 December 2026)
+
+| Mode | What the operator can expect |
+|---|---|
+| `default` | Prompts for most edits, shell commands, and network requests |
+| `acceptEdits` | Accepts edits and certain filesystem operations in the working directories |
+| `plan` | Supports exploration while preserving the source files |
+| `auto` | Uses a classifier for actions that require review |
+| `dontAsk` | Denies calls that would normally require a prompt |
+| `bypassPermissions` | Skips most prompts. Isolation depends on the execution environment. |
+
+Check the mode and applicable rules when reading a permission decision.
+[Claude Code permissions](https://code.claude.com/docs/en/permissions)
 
 ## Appendix B — Glossary
 
@@ -167,7 +179,7 @@ Multipliers: cache read ~0.1×, cache write 1.25× (5m) / 2× (1h), batch 0.5× 
 - **Brief** — the instructions and context a subagent receives; the only world it gets.
 - **Cache breakpoint** — a request marker (`cache_control`) that says where the stored prefix ends.
 - **Candidate edition** — this book built with the model answers removed, for self-testing.
-- **Checkpoint** — a review gate placed where a mistake is still cheap to fix.
+- **Checkpoint** — saved run state that the harness can restore.
 - **Checkpointer** — a LangGraph store that saves graph state at every superstep.
 - **Chunking** — splitting documents into pieces small enough to embed and inject.
 - **Compaction** — replacing old turns with a summary to keep the input under the model's limit.
@@ -197,19 +209,22 @@ Multipliers: cache read ~0.1×, cache write 1.25× (5m) / 2× (1h), batch 0.5× 
 - **LLM judge** — a model that scores transcripts against a rubric; it needs calibration itself.
 - **Loop engineering** — a 2026 name for designing the agent loop, its checks, and its stop conditions instead of writing single prompts.
 - **MCP** — Model Context Protocol; the open standard that puts tools outside the agent's process.
-- **Memory** — anything the harness saves across sessions and injects again later.
+- **Memory** — information retained for use in a later session.
+- **Model turn** — one model response to the context the harness supplies. A user request can require several model turns.
 - **Orchestrator** — the agent that divides the work, briefs the workers, and merges their reports.
 - **Permission rule** — a deny, ask, or allow policy evaluated before a tool call dispatches.
-- **Prompt caching** — the provider re-reads a matched request prefix at ~0.1× the input price.
+- **Prompt caching** — the provider reuses a matching input prefix and reports cached tokens in usage.
 - **Prompt injection** — an instruction that hides in the data the agent reads.
 - **RAG** — retrieval-augmented generation: the harness searches an index and injects the top results.
 - **Recall@k** — of the chunks the search should find, the fraction that appears in the top k.
 - **Regression gate** — a score threshold a change must pass before it ships.
 - **Reranker** — a stronger scorer that puts search candidates in a better order.
+- **Request** — one message to a service, such as a call to the model API.
 - **Resident node** — an agent that owns a domain across many runs and keeps that domain's context.
 - **Role structure** — which agent holds which domain, tools, and permissions; it changes by deploy.
 - **Sandbox** — a limit on what an approved process can touch, whoever approved it.
-- **Session state** — the harness's record of one run; complete, and it ends with the session.
+- **Session** — a series of related turns with a shared history.
+- **Session state** — the stored messages, tool results, and progress for that session.
 - **Skill** — instructions the harness loads only when the task needs them.
 - **Solve rate** — the fraction of sessions that finish the task.
 - **Stop reason** — the API's value for why generation ended; the loop reads it to choose the next step.
@@ -268,13 +283,38 @@ The choice between pinned files and file memory ([Chapter 5](ch05.md)) depends o
 Kill-criterion: if the repeated-read rate stays above 10% after pinning, the compaction policy itself is wrong."
 Turns the fix into a regression gate, names the choice to make, and sets an exit condition.
 
+### Practice from memory
+
+At each **Predict** prompt, cover the steps below it.
+Write your answer before you read further.
+Compare it with a specific trace event, test result, or source passage.
+If they disagree, circle the first event your answer cannot explain.
+Try the case again with one fact changed.
+
+Keep a row for each skill you want to check.
+Beside each case, write the date, your answer, and the evidence you used.
+Try the second case in a later session with your notes closed.
+
+| Skill | First check | Later check from memory |
+|---|---|---|
+| Follow a tool call | Match a call to its result in Lab 3. | Diagnose the missing result in Lab 5. |
+| Recover a fact | Find the source after the second reduction in Lab 4. | Explain which record survives the restart in Lab 7. |
+| Judge a run | Score the attempts in Lab 8. | Use the failed task in Lab 12 to defend a release decision. |
+
+Mark a skill independent after you can explain both cases without help.
+If you needed a hint, ask which event would have looked different if your answer were true.
+After two unsuccessful attempts, read the worked answer and try a different case.
+For a harder check, change one assumption and teach the case to another engineer.
+Finish with the exam on your route.
+Use its key after you have committed to your answers.
+
 ### How to read at your level
 
 | You are | Read | Do | Prove it |
 |---|---|---|---|
-| L1 Builder | Parts A–B, [Chapter 7](ch07.md) | Labs 1–5; describe Traces 1, 2, 9 from memory | Tier 1–2 questions; the L1 exam |
-| L2 Operator | everything except the Part E capstones | all labs through 10; debug one real transcript per chapter | Tier 3 questions; the L2 exam |
-| L3 Architect | everything, plus Appendix D | Labs 11–12; write one Scenario critique per Part E chapter | Tier 4 questions; the L3 exam |
+| Builder | Parts A–B, then [Chapter 7](ch07.md) | Start with Lab 3, then Labs 1 and 2. Try Labs 4 and 5 for harder practice. | Explain Traces 1, 2, and 9. Sit the [L1 exam](../exams/l1/exam.md). |
+| Operator | Find a symptom in Appendix A, then read its chapter | Diagnose it in Lab 5. Use Lab 8 to check the fix. Follow the other lab callouts in reading order. | Explain the first event that identifies the failure. Sit the [L2 exam](../exams/l2/exam.md). |
+| Architect | [Chapter 13](ch13.md) and the decisions in Appendix D | Run Lab 12. Write one design capstone in [Chapter 14](ch14.md). | State a decision and its reversal condition. Sit the [L3 exam](../exams/l3/exam.md). |
 
 ## Appendix D — The architect's lens
 
@@ -332,7 +372,7 @@ Kill-criterion: if a prompted cheap-tier model matches the tuned model's eval sc
 
 **Build vs buy.**
 Build what holds your judgment — domain tools, eval suites, your data.
-Buy what holds everyone's — the harness, the observability pipes ([Chapter 13](ch13.md)).
+Test recovery and evidence export on the same failed task before choosing a harness ([Chapter 13](ch13.md)).
 An organization that inverts this has bought its judgment and built its plumbing.
 Kill-criterion: a harness you built has already lost if a quarter of maintenance costs more than the switch; schedule the migration.
 
@@ -347,7 +387,7 @@ Kill-criterion: when unattended failure cost times failure rate passes the revie
 Argue both sides out loud, then commit — expect the next question to attack the side you take.
 
 1. **"The harness is a commodity; building your own is malpractice."** For: vendors improve it monthly, and a loop you build adds maintenance with no advantage. Against: a bought harness fixes your permission model, context policy, and telemetry to someone else's roadmap, and some regulated environments cannot accept that trust surface. A position: buy the harness, own the config surface and the evals. Build your own only when a hard constraint — isolation, latency, audit — fails on every product you can buy. Write the kill-criterion into the decision record.
-2. **"RAG is dead; long context killed it."** For: huge windows plus cached reads at ~0.1× make "put it all in" cheap for corpora that fit. Against: corpora grow past any window, attention degrades on bulk text, and access control still has to happen somewhere. A position: long context won the small-corpus case; retrieval keeps the large, fresh, and permissioned ones — decide per corpus, and let recall@k settle it.
+2. **"RAG is dead; long context killed it."** For: large windows and discounted cache reads make "put it all in" cheap for corpora that fit. Against: corpora grow past any window, attention degrades on bulk text, and access control still has to happen somewhere. A position: long context won the small-corpus case; retrieval keeps the large, fresh, and permissioned ones — decide per corpus, and let recall@k settle it.
 3. **"Multi-agent systems are a workaround for small context windows."** For: most fan-outs only divide the reading, and a bigger window plus agentic search does the same with no merge step. Against: isolation is about attention, cost, and permission separation, not only capacity — and parallel wall-clock time does not come from window size. A position: mostly true for read fan-outs, false for parallel writes and trust boundaries; justify each topology by what crosses its boundaries.
 4. **"Prompt injection is unsolvable, so agents must never touch production data."** For: the model cannot reliably separate instruction from data; compliance stays probabilistic. Against: what the model cannot solve, the system can contain — deterministic gates, sandboxes, and breaking the trifecta are engineering, not hope. A position: contain it like the injection attacks of the last era — never solved in general, contained everywhere it matters. Size each capability to the damage you can accept.
 5. **"LLM judges cannot be trusted to grade LLMs."** For: bias by position, by verbosity, and toward its own output is documented, and an unpinned judge drifts. Against: calibrated against human labels, pinned, and tested for bias, a judge grades at a scale no human team matches. A position: trust the judge as an instrument, not an oracle. Calibrate before use, re-calibrate on drift, and keep humans on the sample where judge and human disagree.
@@ -386,10 +426,11 @@ When the deliverable is a fixed pipeline with conditional routes and resumable s
 LangGraph makes the graph explicit and saves checkpoints of the state.
 There the code chooses the next step, which is what the agents-vs-workflows record in [Chapter 13](ch13.md) asks for on irreversible steps.
 
-**For coding agents, any harness beats one you build.**
-The harness is a commodity ([Chapter 13](ch13.md)).
-A Claude Code-class harness ships the permission model, hooks, and context management you would otherwise rebuild badly.
-Spend the build budget on your tools and your evals.
+**Managed sessions for a coding service.**
+The OpenAI Agents SDK in the table runs in the application.
+The separate managed Agents API can operate sessions, compaction, and recovery for the application.
+Check where workspace files persist and who can retrieve a tool receipt after a restart.
+[Chapter 13](ch13.md) uses those checks in a platform decision.
 
 Maintenance note: framework APIs change faster than this book prints.
 Version pins live in the lab lockfiles.
@@ -398,38 +439,24 @@ when a name here changes, the concept column still tells you what to search for.
 
 ## Appendix F — Further reading
 
-All entries are current as of August 2026.
-Titles are stable, but page layouts move;
-when a link fails, search the title on the named site.
+Sources checked on 5 December 2026.
 
-**Provider documentation**
+**APIs and runtimes**
 
-- Anthropic API documentation — the Messages API, tool use, prompt caching, structured outputs, batches; the primary source behind Chapters 2–3.
-- Claude Code documentation (code.claude.com/docs) — settings, memory, hooks, permissions, skills, subagents; the primary source behind Chapters 7–8.
-- Claude Agent SDK (`claude-agent-sdk` for Python, `@anthropic-ai/claude-agent-sdk` for TypeScript) — the Claude Code loop as a library you embed.
-- OpenAI Agents SDK documentation (openai/openai-agents-python) — agents, `Runner.run`, handoffs, guardrails; the source of that column in Appendix E.
-- LangGraph documentation (langchain-ai/langgraph) — StateGraph, checkpointers, thread-scoped persistence.
+- Follow one caller-managed request through tools and caching. [Claude prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
+- Compare a stored response with a durable agent session. [OpenAI conversation state](https://developers.openai.com/api/docs/guides/conversation-state) · [Managed Agents API](https://developers.openai.com/api/docs/guides/agents-api/overview)
+- Look up the execution model for the framework labs. [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) · [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
+- Check what a hook can decide and what happens to a skill supplied by a server. [Hook reference](https://code.claude.com/docs/en/hooks) · [Claude Code v2.1.332 release](https://github.com/anthropics/claude-code/releases/tag/v2.1.332)
+- Check the protocol revision before changing an MCP client. [July 2026 specification changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
 
-**Specifications**
+**Engineering studies and methods**
 
-- Model Context Protocol specification (modelcontextprotocol.io) — transports, lifecycle, primitives, auth; the source behind [Trace 11](ch04.md#trace-11-what-happens-when-the-agent-calls-an-mcp-server).
-- The MCP changelog, same site — read it before you upgrade anything; the 2026-07-28 revision was breaking, and the next one can be too.
-
-**Key papers and essays**
-
-- "ReAct: Synergizing Reasoning and Acting in Language Models" (Yao et al.) — the paper that named the reason-act loop every agent still runs.
-- Anthropic, "Building Effective Agents" — the essay that fixed the agents-vs-workflows vocabulary this book uses.
-- Anthropic on its multi-agent research system (search: "how we built our multi-agent research system") — the orchestrator-worker pattern of [Chapter 9](ch09.md), with the provider's own cost figures: a large token multiple over one chat, and token use explaining most of the performance difference. Read it before you defend a fan-out.
-- Microsoft's GraphRAG project (github.com/microsoft/graphrag) — the entity-graph pipeline and the local-versus-global query split of [Chapter 6](ch06.md).
-- Anthropic's essay on context engineering (search: "effective context engineering for AI agents") — the provider's own statement of the discipline in [Chapter 3](ch03.md).
-- Anthropic's essay on tool writing (search: "writing effective tools for agents") — the provider-side companion to [Chapter 4](ch04.md).
-- Simon Willison's "lethal trifecta" writing (simonwillison.net) — the widely circulated security framing behind [Chapter 11](ch11.md); his continuing series on prompt injection is the best record in the field.
-- OWASP Top 10 for LLM Applications (owasp.org, search the title) — the threat model of [Chapter 11](ch11.md) as a checklist; useful in audits and compliance conversations.
-
-**Evals and operations**
-
-- SWE-bench (search the title) — the benchmark for coding agents; read its task format before you design your own suite ([Chapter 10](ch10.md)).
-- OpenTelemetry generative-AI semantic conventions (search the title) — a neutral telemetry shape for the neutral spine [Chapter 13](ch13.md) asks for.
+- Follow the original reasoning and acting loop, then compare it with a fixed workflow. [ReAct](https://arxiv.org/abs/2210.03629) · [Building effective agents](https://www.anthropic.com/research/building-effective-agents)
+- Examine what happens to cache reuse and elapsed time across repeated reductions. [CompactionBench, November 2026 preprint](https://www.microsoft.com/en-us/research/publication/benchmarking-long-horizon-agent-context-compaction-with-compactionbench/)
+- Compare direct search with notes that persist across sessions. [The components of agent memory](https://www.anthropic.com/research/components-of-agent-memory)
+- Inspect the retrieval pipeline and the cost of delegated search. [GraphRAG](https://github.com/microsoft/graphrag) · [Multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system)
+- Compare first-attempt success with consistency across trials. Read the task definitions and limits of a published benchmark. [Agent evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) · [METR, November 2026](https://evals.alignment.org/blog/2026-11-20-q4-2026-capability-update/)
+- Check the threat model for a permission review. [OWASP on prompt injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) · [The lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)
 
 ## Appendix G — The open-source stack, by layer
 
@@ -438,25 +465,18 @@ This appendix is the exception, because an architect must still choose something
 It is a map of the layers, not a catalogue.
 The layers are stable. The projects in the last column are not.
 
-**Dated August 2026.** Check the licence and the latest release on the project's own repository before you commit to it.
-Treat the names as a starting shortlist, not a recommendation.
-
-**How to choose inside a layer.** Three questions settle most decisions:
-
-- Does the layer earn its place at all, or can an existing system do the job?
-- Does the licence permit what you plan to build (MIT and Apache-2.0 are safe for commercial work; AGPL and SSPL carry obligations when you host the software as a service)?
-- Does the project have enough users that your error message is already answered somewhere?
-
-Adoption beats features. A weaker project with ten times the users costs less of your time.
+The examples link to their primary sources, checked on 5 December 2026.
+For each layer, identify the limit in your existing system.
+Check whether the example meets your requirements for operation, maintenance, and licensing.
 
 ### The model layer
 
 | Layer | What you choose | Judge it on | Open options today |
 |---|---|---|---|
-| Open weights | the model you run yourself | licence, tool-use quality, sizes offered | Llama family, Qwen3, DeepSeek, gpt-oss |
-| Serving engine | how weights become an API | throughput, prefix caching, batching | vLLM, SGLang |
-| Local runtime | a model on your own machine | setup cost, quantisation, hardware reach | Ollama, llama.cpp |
-| Gateway | one API in front of many providers | key management, cost control, fallback | LiteLLM |
+| Open weights | the model you run yourself | licence, tool-use quality, sizes offered | [gpt-oss](https://github.com/openai/gpt-oss) |
+| Serving engine | how weights become an API | throughput, prefix caching, batching | [vLLM](https://github.com/vllm-project/vllm) |
+| Local runtime | a model on your own machine | setup cost, quantisation, hardware reach | [llama.cpp](https://github.com/ggml-org/llama.cpp) |
+| Gateway | one API in front of many providers | key management, cost control, fallback | [LiteLLM](https://github.com/BerriAI/litellm) |
 
 A gateway is the layer that makes the routing and fallback of [Chapter 12](ch12.md) possible without a rewrite.
 
@@ -464,18 +484,18 @@ A gateway is the layer that makes the routing and fallback of [Chapter 12](ch12.
 
 | Layer | What you choose | Judge it on | Open options today |
 |---|---|---|---|
-| Agent framework | who owns the loop | control over state, resumability, escape cost | LangGraph, CrewAI, Microsoft Agent Framework, LlamaIndex |
-| Coding-agent harness | the runtime of [Chapter 7](ch07.md) | permission model, hooks, repository awareness | OpenHands, Aider, Cline |
-| Tool protocol | how tools reach the agent | transport, discovery, auth | Model Context Protocol, with SDKs and FastMCP |
-| Sandbox | the blast radius of [Chapter 4](ch04.md) | isolation strength, start time, filesystem control | E2B, Firecracker, gVisor |
+| Agent framework | who owns the loop | control over state, resumability, escape cost | [LangGraph](https://github.com/langchain-ai/langgraph) |
+| Coding-agent harness | the runtime of [Chapter 7](ch07.md) | permission model, hooks, repository awareness | [OpenHands](https://github.com/OpenHands/OpenHands) |
+| Tool protocol | how tools reach the agent | transport, discovery, auth | [Model Context Protocol](https://modelcontextprotocol.io/) |
+| Sandbox | the blast radius of [Chapter 4](ch04.md) | isolation strength, start time, filesystem control | [Firecracker](https://github.com/firecracker-microvm/firecracker) |
 
 ### The knowledge layer
 
 | Layer | What you choose | Judge it on | Open options today |
 |---|---|---|---|
-| Vector store | recall over your corpus | filtering, hybrid search, operational cost | Qdrant, pgvector, Milvus, Chroma |
-| Ingest and parsing | what a document becomes | table and layout fidelity, OCR quality | Docling, Unstructured, Marker |
-| Memory layer | what survives a session | write policy, conflict handling, storage | Mem0, Letta, Graphiti, LangGraph checkpointers |
+| Vector store | recall over your corpus | filtering, hybrid search, operational cost | [pgvector](https://github.com/pgvector/pgvector) |
+| Ingest and parsing | what a document becomes | table and layout fidelity, OCR quality | [Docling](https://github.com/docling-project/docling) |
+| Memory layer | what survives a session | write policy, conflict handling, storage | [Letta](https://github.com/letta-ai/letta) |
 
 Choose `pgvector` when the vectors belong beside business data you already run in Postgres.
 That decision removes a whole system from the diagram, which is worth more than a benchmark.
@@ -484,11 +504,10 @@ That decision removes a whole system from the diagram, which is worth more than 
 
 | Layer | What you choose | Judge it on | Open options today |
 |---|---|---|---|
-| Tracing | whether you can see the loop | span model, transcript replay, retention | Langfuse, Arize Phoenix, OpenLLMetry |
-| Eval framework | how a change is judged | grader types, CI fit, dataset handling | Ragas, DeepEval, Promptfoo, Inspect AI |
-| Guardrails | what a policy can stop | rule expressiveness, latency, PII handling | NeMo Guardrails, Guardrails AI, LLM Guard, Presidio |
-| Red teaming | what an attacker finds first | attack coverage, reporting | garak, PyRIT |
-| Durable execution | what happens after a crash | retries, resumability, scheduling | Temporal, Ray |
+| Tracing | whether you can see the loop | span model, transcript replay, retention | [Phoenix](https://github.com/Arize-ai/phoenix) |
+| Eval framework | how a change is judged | grader types, CI fit, dataset handling | [Inspect AI](https://github.com/UKGovernmentBEIS/inspect_ai) |
+| Guardrails | what a policy can stop | rule expressiveness, latency, PII handling | [Presidio (sensitive-data detection)](https://github.com/data-privacy-stack/presidio) |
+| Durable execution | what happens after a crash | retries, resumability, scheduling | [Temporal](https://github.com/temporalio/temporal) |
 
 Wire tracing before you wire features. You cannot debug what you cannot see, and every agent defect is a transcript that nobody has read yet ([Trace 32](ch12.md#trace-32-what-happens-when-a-bad-session-is-traced)).
 

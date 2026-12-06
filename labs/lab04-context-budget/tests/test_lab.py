@@ -1,4 +1,4 @@
-"""Lab 4 checker: 9 tests define "done".
+"""Lab 4 checker: 10 tests define "done".
 
 They run against starter/ by default (your task list) and against solution/
 with LAB_TARGET=solution (the reference passing).
@@ -6,6 +6,34 @@ with LAB_TARGET=solution (the reference passing).
 import copy
 
 import pytest
+
+
+def test_evidence_remains_accessible_after_two_reductions(fit_module, tokens_module, tmp_path):
+    source = tmp_path / "refund.txt"
+    source.write_text("Expected refund: 18.00")
+    task = {"role": "user", "content": "Verify the refund using refund.txt"}
+    messages = [
+        {"role": "system", "content": "Check the evidence."},
+        task,
+        {"role": "assistant", "content": "", "tool_calls": [{"id": "r1", "name": "read_file"}]},
+        {"role": "tool", "tool_call_id": "r1", "content": source.read_text() + "\n" + "log " * 80},
+        {"role": "assistant", "content": "First check complete."},
+    ]
+    first = fit_module.fit_context(messages, budget=60)
+    assert first[2]["content"] == "[context compacted: 2 messages dropped]"
+    assert tokens_module.total_tokens(first) <= 60
+
+    follow_up = [
+        {"role": "user", "content": "Review the remaining entries. " * 15},
+        {"role": "assistant", "content": "Ready for the final check."},
+    ]
+    second = fit_module.fit_context(first + follow_up, budget=60)
+    assert tokens_module.total_tokens(second) <= 60
+    assert second[2]["content"] == "[context compacted: 4 messages dropped]"
+    assert second[3:] == follow_up[-1:]
+    assert all("18.00" not in (m.get("content") or "") for m in second)
+    evidence_file = second[1]["content"].split()[-1]
+    assert (tmp_path / evidence_file).read_text() == "Expected refund: 18.00"
 
 
 def test_under_budget_returned_unchanged(fit_module, tokens_module, tiny_session):
